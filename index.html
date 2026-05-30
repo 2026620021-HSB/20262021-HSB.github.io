@@ -1,634 +1,241 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portfolio — 이력서 & 자기소개서</title>
+    <meta name="description" content="미니멀하고 감각적인 온라인 포트폴리오 — 이력서와 자기소개서를 한 곳에.">
+    <meta property="og:title" content="Portfolio — 이력서 & 자기소개서">
+    <meta property="og:description" content="미니멀하고 감각적인 온라인 포트폴리오.">
+    
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+            background-color: oklch(1 0 0);
+            color: oklch(0.129 0.042 264.695);
+        }
+        .font-serif {
+            font-family: "Instrument Serif", ui-serif, Georgia, serif;
+        }
+        [contenteditable="true"]:empty::before {
+            content: "비어 있음";
+            color: oklch(0.554 0.046 257.417);
+        }
+    </style>
+</head>
+<body class="min-h-screen">
 
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "Portfolio — 이력서 & 자기소개서" },
-      { name: "description", content: "미니멀하고 감각적인 온라인 포트폴리오 — 이력서와 자기소개서를 한 곳에." },
-      { property: "og:title", content: "Portfolio — 이력서 & 자기소개서" },
-      { property: "og:description", content: "미니멀하고 감각적인 온라인 포트폴리오." },
-    ],
-  }),
-  component: Index,
-});
-
-type Tab = "resume" | "cover";
-
-const STORAGE_KEY = "portfolio-content-v1";
-
-const defaults: Record<string, string> = {
-  name: "이름을 입력하세요",
-  role: "직무 / 한 줄 소개",
-  email: "your@email.com",
-  phone: "010-0000-0000",
-  location: "서울, 대한민국",
-  link: "github.com/username",
-
-  edu1_period: "2020.03 — 2024.02",
-  edu1_school: "OO대학교 / OO학과",
-  edu1_desc: "학점, 주요 활동, 수상 내역 등을 자유롭게 작성하세요.",
-
-  edu2_period: "2017.03 — 2020.02",
-  edu2_school: "OO고등학교",
-  edu2_desc: "간단한 설명을 입력하세요.",
-
-  exp1_period: "2024.03 — 현재",
-  exp1_company: "회사명 · 직무",
-  exp1_desc: "담당 업무, 주요 성과, 사용 기술을 적어주세요.",
-
-  exp2_period: "2022.06 — 2023.12",
-  exp2_company: "회사명 · 직무",
-  exp2_desc: "담당 업무, 주요 성과, 사용 기술을 적어주세요.",
-
-  cover_title: "About Me",
-  cover_p1:
-    "여기에 자기소개의 첫 문단을 작성하세요. 본인이 어떤 사람인지, 어떤 가치를 추구하는지 자유롭게 표현해 주세요.",
-  cover_p2:
-    "두 번째 문단에서는 자신의 성장 배경이나 전공 / 직무를 선택하게 된 계기를 풀어내면 좋습니다.",
-  cover_p3:
-    "마지막 문단에서는 앞으로의 목표와 포부, 지원 동기를 진솔하게 작성해 주세요.",
-};
-
-function useEditableStore() {
-  const [data, setData] = useState<Record<string, string>>(defaults);
-  const [editable, setEditable] = useState(false);
-
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setData({ ...defaults, ...JSON.parse(raw) });
-    } catch {}
-  }, []);
-
-  const update = (key: string, value: string) => {
-    setData((prev) => {
-      const next = { ...prev, [key]: value };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
-
-  const reset = () => {
-    setData(defaults);
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {}
-  };
-
-  return { data, update, editable, setEditable, reset };
-}
-
-function Editable({
-  value,
-  onChange,
-  editable,
-  as: As = "span",
-  className = "",
-  multiline = false,
-}: {
-  value: string;
-  onChange: (v: string) => void;
-  editable: boolean;
-  as?: any;
-  className?: string;
-  multiline?: boolean;
-}) {
-  return (
-    <As
-      contentEditable={editable}
-      suppressContentEditableWarning
-      onBlur={(e: any) =>
-        onChange(
-          multiline ? e.currentTarget.innerText : e.currentTarget.textContent ?? ""
-        )
-      }
-      className={
-        className +
-        (editable
-          ? " outline-none rounded-sm px-1 -mx-1 ring-1 ring-dashed ring-foreground/20 focus:ring-foreground/60 transition"
-          : " outline-none")
-      }
-    >
-      {value}
-    </As>
-  );
-}
-
-function Index() {
-  const { data, update, editable, setEditable, reset } = useEditableStore();
-  const [tab, setTab] = useState<Tab>("resume");
-
-  const E = (key: keyof typeof defaults, props: Partial<React.ComponentProps<typeof Editable>> = {}) => (
-    <Editable
-      value={data[key]}
-      onChange={(v) => update(key, v)}
-      editable={editable}
-      {...props}
-    />
-  );
-
-  return (
-    <div className="min-h-screen bg-background text-foreground">
-      {/* Top bar */}
-      <header className="sticky top-0 z-20 backdrop-blur-md bg-background/70 border-b border-border/60">
-        <div className="max-w-4xl mx-auto px-6 sm:px-10 py-5 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-2 h-2 rounded-full bg-foreground" />
-            <span className="text-xs tracking-[0.25em] uppercase text-muted-foreground">
-              Portfolio
-            </span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setEditable((v) => !v)}
-              className="text-xs tracking-widest uppercase px-3 py-1.5 rounded-full border border-border hover:bg-foreground hover:text-background transition"
-            >
-              {editable ? "Done" : "Edit"}
-            </button>
-            {editable && (
-              <button
-                onClick={reset}
-                className="text-xs tracking-widest uppercase px-3 py-1.5 rounded-full text-muted-foreground hover:text-foreground transition"
-              >
-                Reset
-              </button>
-            )}
-          </div>
+    <header class="sticky top-0 z-20 backdrop-blur-md bg-white/70 border-b border-[oklch(0.929_0.013_255.508)]/60">
+        <div class="max-w-4xl mx-auto px-6 sm:px-10 py-5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-2 h-2 rounded-full bg-[oklch(0.129_0.042_264.695)]" />
+                <span class="text-xs tracking-[0.25em] uppercase text-[oklch(0.554_0.046_257.417)]">Portfolio</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="editBtn" onclick="toggleEdit()" class="text-xs tracking-widest uppercase px-3 py-1.5 rounded-full border border-[oklch(0.929_0.013_255.508)] hover:bg-[oklch(0.129_0.042_264.695)] hover:text-white transition cursor-pointer">
+                    Edit
+                </button>
+                <button id="resetBtn" onclick="resetData()" class="hidden text-xs tracking-widest uppercase px-3 py-1.5 rounded-full text-[oklch(0.554_0.046_257.417)] hover:text-[oklch(0.129_0.042_264.695)] transition cursor-pointer">
+                    Reset
+                </button>
+            </div>
         </div>
-      </header>
+    </header>
 
-      <main className="max-w-4xl mx-auto px-6 sm:px-10 pt-16 sm:pt-24 pb-24">
-        {/* Hero */}
-        <section className="mb-16 sm:mb-24">
-          <p className="text-xs tracking-[0.3em] uppercase text-muted-foreground mb-6">
-            — Hello
-          </p>
-          <h1 className="font-serif text-5xl sm:text-7xl leading-[1.05] tracking-tight">
-            {E("name", { as: "span", className: "italic" })}
-          </h1>
-          <p className="mt-6 text-lg sm:text-xl text-muted-foreground max-w-xl">
-            {E("role")}
-          </p>
+    <main class="max-w-4xl mx-auto px-6 sm:px-10 pt-16 sm:pt-24 pb-24">
+        <section class="mb-16 sm:mb-24">
+            <p class="text-xs tracking-[0.3em] uppercase text-[oklch(0.554_0.046_257.417)] mb-6">— Hello</p>
+            <h1 class="font-serif text-5xl sm:text-7xl leading-[1.05] tracking-tight">
+                <span id="name" class="italic outline-none transition" onblur="updateData('name', this.innerText)">홍수빈</span>
+            </h1>
+            <p class="mt-6 text-lg sm:text-xl text-[oklch(0.554_0.046_257.417)] max-w-xl">
+                <span id="role" class="outline-none transition" onblur="updateData('role', this.innerText)">AI 소프트웨어 전공 대학생</span>
+            </p>
 
-          <div className="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6 text-sm">
-            <Field label="Email">{E("email")}</Field>
-            <Field label="Phone">{E("phone")}</Field>
-            <Field label="Location">{E("location")}</Field>
-            <Field label="Link">{E("link")}</Field>
-          </div>
+            <div class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6 text-sm">
+                <div>
+                    <div class="text-[10px] tracking-[0.25em] uppercase text-[oklch(0.554_0.046_257.417)] mb-1.5">Email</div>
+                    <div id="email" class="outline-none transition" onblur="updateData('email', this.innerText)">your@email.com</div>
+                </div>
+                <div>
+                    <div class="text-[10px] tracking-[0.25em] uppercase text-[oklch(0.554_0.046_257.417)] mb-1.5">Phone</div>
+                    <div id="phone" class="outline-none transition" onblur="updateData('phone', this.innerText)">010-0000-0000</div>
+                </div>
+                <div>
+                    <div class="text-[10px] tracking-[0.25em] uppercase text-[oklch(0.554_0.046_257.417)] mb-1.5">Location</div>
+                    <div id="location" class="outline-none transition" onblur="updateData('location', this.innerText)">경기도 오산시</div>
+                </div>
+                <div>
+                    <div class="text-[10px] tracking-[0.25em] uppercase text-[oklch(0.554_0.046_257.417)] mb-1.5">Link</div>
+                    <div id="link" class="outline-none transition" onblur="updateData('link', this.innerText)">github.com/20262021-HSB</div>
+                </div>
+            </div>
         </section>
 
-        {/* Tabs */}
-        <div className="flex items-center gap-8 border-b border-border mb-14">
-          {([
-            ["resume", "이력서 · Resume"],
-            ["cover", "자기소개서 · About"],
-          ] as const).map(([key, label]) => (
-            <button
-              key={key}
-              onClick={() => setTab(key)}
-              className={`relative pb-4 text-sm tracking-wider uppercase transition ${
-                tab === key
-                  ? "text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              {label}
-              {tab === key && (
-                <span className="absolute left-0 right-0 -bottom-px h-px bg-foreground" />
-              )}
+        <div class="flex items-center gap-8 border-b border-[oklch(0.929_0.013_255.508)] mb-14">
+            <button id="tabResume" onclick="switchTab('resume')" class="relative pb-4 text-sm tracking-wider uppercase transition text-[oklch(0.129_0.042_264.695)] cursor-pointer">
+                이력서 · Resume
+                <span id="indicatorResume" class="absolute left-0 right-0 -bottom-px h-px bg-[oklch(0.129_0.042_264.695)]"></span>
             </button>
-          ))}
+            <button id="tabCover" onclick="switchTab('cover')" class="relative pb-4 text-sm tracking-wider uppercase transition text-[oklch(0.554_0.046_257.417)] hover:text-[oklch(0.129_0.042_264.695)] cursor-pointer">
+                자기소개서 · About
+                <span id="indicatorCover" class="absolute left-0 right-0 -bottom-px h-px bg-[oklch(0.129_0.042_264.695)] hidden"></span>
+            </button>
         </div>
 
-        {/* Panels */}
-        {tab === "resume" ? (
-          <div className="space-y-20 animate-in fade-in duration-500">
-            <Section title="Education" index="01">
-              <Entry
-                period={E("edu1_period")}
-                title={E("edu1_school")}
-                desc={E("edu1_desc", { multiline: true })}
-              />
-              <Entry
-                period={E("edu2_period")}
-                title={E("edu2_school")}
-                desc={E("edu2_desc", { multiline: true })}
-              />
-            </Section>
+        <div id="panelResume" class="space-y-20">
+            <section>
+                <div class="flex items-baseline gap-4 mb-10">
+                    <span class="text-xs tracking-[0.3em] text-[oklch(0.554_0.046_257.417)]">01</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl italic">Education</h2>
+                </div>
+                <div class="space-y-12">
+                    <div class="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-3 sm:gap-10">
+                        <div id="edu1_period" class="text-xs tracking-[0.2em] uppercase text-[oklch(0.554_0.046_257.417)] pt-1" onblur="updateData('edu1_period', this.innerText)">2026.03 — 현재</div>
+                        <div>
+                            <h3 id="edu1_school" class="text-lg sm:text-xl font-medium mb-2" onblur="updateData('edu1_school', this.innerText)">서울디지털대학교 / AI소프트웨어학과</h3>
+                            <p id="edu1_desc" class="text-[oklch(0.129_0.042_264.695)]/70 leading-relaxed whitespace-pre-wrap" onblur="updateData('edu1_desc', this.innerText)">인공지능 및 데이터 소프트웨어 전공 트랙 이수 중.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
 
-            <Section title="Experience" index="02">
-              <Entry
-                period={E("exp1_period")}
-                title={E("exp1_company")}
-                desc={E("exp1_desc", { multiline: true })}
-              />
-              <Entry
-                period={E("exp2_period")}
-                title={E("exp2_company")}
-                desc={E("exp2_desc", { multiline: true })}
-              />
-            </Section>
-          </div>
-        ) : (
-          <div className="animate-in fade-in duration-500">
-            <Section title={data.cover_title} index="03" titleNode={E("cover_title")}>
-              <div className="space-y-6 text-base sm:text-lg leading-relaxed text-foreground/80 max-w-2xl">
-                <p>{E("cover_p1", { as: "span", multiline: true })}</p>
-                <p>{E("cover_p2", { as: "span", multiline: true })}</p>
-                <p>{E("cover_p3", { as: "span", multiline: true })}</p>
-              </div>
-            </Section>
-          </div>
-        )}
+            <section>
+                <div class="flex items-baseline gap-4 mb-10">
+                    <span class="text-xs tracking-[0.3em] text-[oklch(0.554_0.046_257.417)]">02</span>
+                    <h2 class="font-serif text-3xl sm:text-4xl italic">Experience</h2>
+                </div>
+                <div class="space-y-12">
+                    <div class="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-3 sm:gap-10">
+                        <div id="exp1_period" class="text-xs tracking-[0.2em] uppercase text-[oklch(0.554_0.046_257.417)] pt-1" onblur="updateData('exp1_period', this.innerText)">2026.03 — 현재</div>
+                        <div>
+                            <h3 id="exp1_company" class="text-lg sm:text-xl font-medium mb-2" onblur="updateData('exp1_company', this.innerText)">K Car · 사무직</h3>
+                            <p id="exp1_desc" class="text-[oklch(0.129_0.042_264.695)]/70 leading-relaxed whitespace-pre-wrap" onblur="updateData('exp1_desc', this.innerText)">데이터 관리 및 일반 행정 사무 총괄업무 수행.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
 
-        <footer className="mt-32 pt-8 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-          <span>© {new Date().getFullYear()} {data.name}</span>
-          <span className="tracking-[0.3em] uppercase">Crafted with care</span>
+        <div id="panelCover" class="hidden">
+            <section>
+                <div class="flex items-baseline gap-4 mb-10">
+                    <span class="text-xs tracking-[0.3em] text-[oklch(0.554_0.046_257.417)]">03</span>
+                    <h2 id="cover_title" class="font-serif text-3xl sm:text-4xl italic" onblur="updateData('cover_title', this.innerText)">About Me</h2>
+                </div>
+                <div class="space-y-6 text-base sm:text-lg leading-relaxed text-[oklch(0.129_0.042_264.695)]/80 max-w-2xl">
+                    <p id="cover_p1" onblur="updateData('cover_p1', this.innerText)">안녕하세요! 새로운 스킬을 습득하고 체화하는 데 보람을 느끼는 홍수빈입니다.</p>
+                    <p id="cover_p2" onblur="updateData('cover_p2', this.innerText)">사무직 실무 경험과 대학에서 다지는 IT 기초 체력을 결합하여, 실질적인 비즈니스 효율을 내는 인재로 성장하고 있습니다.</p>
+                    <p id="cover_p3" onblur="updateData('cover_p3', this.innerText)">끊임없는 도전을 통해 신뢰할 수 있는 결과물을 만들어 가겠습니다.</p>
+                </div>
+            </section>
+        </div>
+
+        <footer class="mt-32 pt-8 border-t border-[oklch(0.929_0.013_255.508)] flex items-center justify-between text-xs text-[oklch(0.554_0.046_257.417)]">
+            <span>© 2026 <span id="footerName">홍수빈</span></span>
+            <span class="tracking-[0.3em] uppercase">Crafted with care</span>
         </footer>
-      </main>
-    </div>
-  );
-}
+    </main>
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div>
-      <div className="text-[10px] tracking-[0.25em] uppercase text-muted-foreground mb-1.5">
-        {label}
-      </div>
-      <div className="text-foreground">{children}</div>
-    </div>
-  );
-}
+    <script>
+        const STORAGE_KEY = "portfolio-content-v1";
+        let isEditable = false;
 
-function Section({
-  title,
-  index,
-  titleNode,
-  children,
-}: {
-  title: string;
-  index: string;
-  titleNode?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <section>
-      <div className="flex items-baseline gap-4 mb-10">
-        <span className="text-xs tracking-[0.3em] text-muted-foreground">{index}</span>
-        <h2 className="font-serif text-3xl sm:text-4xl italic">
-          {titleNode ?? title}
-        </h2>
-      </div>
-      <div className="space-y-12">{children}</div>
-    </section>
-  );
-}
+        const keys = [
+            'name', 'role', 'email', 'phone', 'location', 'link',
+            'edu1_period', 'edu1_school', 'edu1_desc',
+            'exp1_period', 'exp1_company', 'exp1_desc',
+            'cover_title', 'cover_p1', 'cover_p2', 'cover_p3'
+        ];
 
-function Entry({
-  period,
-  title,
-  desc,
-}: {
-  period: React.ReactNode;
-  title: React.ReactNode;
-  desc: React.ReactNode;
-}) {
-  return (
-    <div className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-3 sm:gap-10">
-      <div className="text-xs tracking-[0.2em] uppercase text-muted-foreground pt-1">
-        {period}
-      </div>
-      <div>
-        <h3 className="text-lg sm:text-xl font-medium mb-2">{title}</h3>
-        <p className="text-foreground/70 leading-relaxed whitespace-pre-wrap">
-          {desc}
-        </p>
-      </div>
-    </div>
-  );
-}
+        // 페이지 로드시 데이터 불러오기
+        window.onload = function() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                const data = JSON.parse(saved);
+                keys.forEach(key => {
+                    if (data[key] && document.getElementById(key)) {
+                        document.getElementById(key).innerText = data[key];
+                    }
+                });
+                document.getElementById('footerName').innerText = data['name'] || '홍수빈';
+            }
+        };
 
-@import "tailwindcss" source(none);
-@source "../src";
-@import "tw-animate-css";
+        function toggleEdit() {
+            isEditable = !isEditable;
+            const editBtn = document.getElementById('editBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            
+            editBtn.innerText = isEditable ? "Done" : "Edit";
+            if (isEditable) {
+                resetBtn.classList.remove('hidden');
+            } else {
+                resetBtn.classList.add('hidden');
+            }
 
-@import url("https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@300;400;500;600&display=swap");
+            keys.forEach(key => {
+                const el = document.getElementById(key);
+                if (el) {
+                    el.contentEditable = isEditable;
+                    if (isEditable) {
+                        el.classList.add('ring-1', 'ring-dashed', 'ring-black/20', 'px-1', '-mx-1', 'rounded-sm');
+                    } else {
+                        el.classList.remove('ring-1', 'ring-dashed', 'ring-black/20', 'px-1', '-mx-1', 'rounded-sm');
+                    }
+                }
+            });
+        }
 
-@custom-variant dark (&:is(.dark *));
+        function updateData(key, value) {
+            let saved = localStorage.getItem(STORAGE_KEY);
+            let data = saved ? JSON.parse(saved) : {};
+            data[key] = value;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            
+            if (key === 'name') {
+                document.getElementById('footerName').innerText = value;
+            }
+        }
 
-@theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-2xl: calc(var(--radius) + 8px);
-  --radius-3xl: calc(var(--radius) + 12px);
-  --radius-4xl: calc(var(--radius) + 16px);
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --color-ring-offset-background: var(--background);
-  --color-chart-1: var(--chart-1);
-  --color-chart-2: var(--chart-2);
-  --color-chart-3: var(--chart-3);
-  --color-chart-4: var(--chart-4);
-  --color-chart-5: var(--chart-5);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-}
+        function resetData() {
+            if (confirm("입력한 내용을 초기화하시겠습니까?")) {
+                localStorage.removeItem(STORAGE_KEY);
+                location.reload();
+            }
+        }
 
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  --primary: oklch(0.208 0.042 265.755);
-  --primary-foreground: oklch(0.984 0.003 247.858);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.968 0.007 247.896);
-  --accent-foreground: oklch(0.208 0.042 265.755);
-  --destructive: oklch(0.577 0.245 27.325);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.704 0.04 256.788);
-  --chart-1: oklch(0.646 0.222 41.116);
-  --chart-2: oklch(0.6 0.118 184.704);
-  --chart-3: oklch(0.398 0.07 227.392);
-  --chart-4: oklch(0.828 0.189 84.429);
-  --chart-5: oklch(0.769 0.188 70.08);
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: oklch(0.208 0.042 265.755);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.968 0.007 247.896);
-  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.704 0.04 256.788);
-}
+        function switchTab(tab) {
+            const resumeBtn = document.getElementById('tabResume');
+            const coverBtn = document.getElementById('tabCover');
+            const resumeInd = document.getElementById('indicatorResume');
+            const coverInd = document.getElementById('indicatorCover');
+            const resumePanel = document.getElementById('panelResume');
+            const coverPanel = document.getElementById('panelCover');
 
-.dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: oklch(0.929 0.013 255.508);
-  --primary-foreground: oklch(0.208 0.042 265.755);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.984 0.003 247.858);
-  --destructive: oklch(0.704 0.191 22.216);
-  --destructive-foreground: oklch(0.984 0.003 247.858);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.551 0.027 264.364);
-  --chart-1: oklch(0.488 0.243 264.376);
-  --chart-2: oklch(0.696 0.17 162.48);
-  --chart-3: oklch(0.769 0.188 70.08);
-  --chart-4: oklch(0.627 0.265 303.9);
-  --chart-5: oklch(0.645 0.246 16.439);
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-accent: oklch(0.279 0.041 260.031);
-  --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.551 0.027 264.364);
-}
-
-@layer base {
-  * {
-    border-color: var(--color-border);
-  }
-
-  body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
-    font-family: var(--font-sans);
-    font-feature-settings: "ss01", "cv11";
-  }
-
-  [contenteditable="true"]:empty::before {
-    content: "비어 있음";
-    color: var(--color-muted-foreground);
-  }
-}
-
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
-import { routeTree } from "./routeTree.gen";
-
-export const getRouter = () => {
-  const queryClient = new QueryClient();
-
-  const router = createRouter({
-    routeTree,
-    context: { queryClient },
-    scrollRestoration: true,
-    defaultPreloadStaleTime: 0,
-  });
-
-  return router;
-};
-
-
-type LovableErrorOptions = {
-  mechanism?: "manual" | "onerror" | "unhandledrejection" | "react_error_boundary";
-  handled?: boolean;
-  severity?: "error" | "warning" | "info";
-};
-
-type LovableEvents = {
-  captureException?: (
-    error: unknown,
-    context?: Record<string, unknown>,
-    options?: LovableErrorOptions,
-  ) => void;
-};
-
-declare global {
-  interface Window {
-    __lovableEvents?: LovableEvents;
-  }
-}
-
-export function reportLovableError(error: unknown, context: Record<string, unknown> = {}) {
-  if (typeof window === "undefined") return;
-  window.__lovableEvents?.captureException?.(
-    error,
-    {
-      source: "react_error_boundary",
-      route: window.location.pathname,
-      ...context,
-    },
-    {
-      mechanism: "react_error_boundary",
-      handled: false,
-      severity: "error",
-    },
-  );
-}
-
-
-{
-  "name": "tanstack_start_ts",
-  "private": true,
-  "sideEffects": false,
-  "type": "module",
-  "scripts": {
-    "dev": "vite dev",
-    "build": "vite build",
-    "build:dev": "vite build --mode development",
-    "preview": "vite preview",
-    "lint": "eslint .",
-    "format": "prettier --write ."
-  },
-  "dependencies": {
-    "@hookform/resolvers": "^5.2.2",
-    "@radix-ui/react-accordion": "^1.2.12",
-    "@radix-ui/react-alert-dialog": "^1.1.15",
-    "@radix-ui/react-aspect-ratio": "^1.1.8",
-    "@radix-ui/react-avatar": "^1.1.11",
-    "@radix-ui/react-checkbox": "^1.3.3",
-    "@radix-ui/react-collapsible": "^1.1.12",
-    "@radix-ui/react-context-menu": "^2.2.16",
-    "@radix-ui/react-dialog": "^1.1.15",
-    "@radix-ui/react-dropdown-menu": "^2.1.16",
-    "@radix-ui/react-hover-card": "^1.1.15",
-    "@radix-ui/react-label": "^2.1.8",
-    "@radix-ui/react-menubar": "^1.1.16",
-    "@radix-ui/react-navigation-menu": "^1.2.14",
-    "@radix-ui/react-popover": "^1.1.15",
-    "@radix-ui/react-progress": "^1.1.8",
-    "@radix-ui/react-radio-group": "^1.3.8",
-    "@radix-ui/react-scroll-area": "^1.2.10",
-    "@radix-ui/react-select": "^2.2.6",
-    "@radix-ui/react-separator": "^1.1.8",
-    "@radix-ui/react-slider": "^1.3.6",
-    "@radix-ui/react-slot": "^1.2.4",
-    "@radix-ui/react-switch": "^1.2.6",
-    "@radix-ui/react-tabs": "^1.1.13",
-    "@radix-ui/react-toggle": "^1.1.10",
-    "@radix-ui/react-toggle-group": "^1.1.11",
-    "@radix-ui/react-tooltip": "^1.2.8",
-    "@tailwindcss/vite": "^4.2.1",
-    "@tanstack/react-query": "^5.83.0",
-    "@tanstack/react-router": "^1.168.25",
-    "@tanstack/react-start": "^1.167.50",
-    "@tanstack/router-plugin": "^1.167.28",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "cmdk": "^1.1.1",
-    "date-fns": "^4.1.0",
-    "embla-carousel-react": "^8.6.0",
-    "input-otp": "^1.4.2",
-    "lucide-react": "^0.575.0",
-    "react": "^19.2.0",
-    "react-day-picker": "^9.14.0",
-    "react-dom": "^19.2.0",
-    "react-hook-form": "^7.71.2",
-    "react-resizable-panels": "^4.6.5",
-    "recharts": "^2.15.4",
-    "sonner": "^2.0.7",
-    "tailwind-merge": "^3.5.0",
-    "tailwindcss": "^4.2.1",
-    "tw-animate-css": "^1.3.4",
-    "vaul": "^1.1.2",
-    "vite-tsconfig-paths": "^6.0.2",
-    "zod": "^3.24.2"
-  },
-  "devDependencies": {
-    "@eslint/js": "^9.32.0",
-    "@lovable.dev/vite-tanstack-config": "^2.1.1",
-    "@types/node": "^22.16.5",
-    "@types/react": "^19.2.0",
-    "@types/react-dom": "^19.2.0",
-    "@vitejs/plugin-react": "^5.0.4",
-    "eslint": "^9.32.0",
-    "eslint-config-prettier": "^10.1.1",
-    "eslint-plugin-prettier": "^5.2.6",
-    "eslint-plugin-react-hooks": "^5.2.0",
-    "eslint-plugin-react-refresh": "^0.4.20",
-    "globals": "^15.15.0",
-    "nitro": "3.0.260429-beta",
-    "prettier": "^3.7.3",
-    "typescript": "^5.8.3",
-    "typescript-eslint": "^8.56.1",
-    "vite": "^7.3.1"
-  }
-}
-
-{
-  "include": ["src/**/*.ts", "src/**/*.tsx", "vite.config.ts", "eslint.config.js"],
-  "compilerOptions": {
-    "target": "ES2022",
-    "jsx": "react-jsx",
-    "module": "ESNext",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client"],
-
-    "moduleResolution": "Bundler",
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": false,
-    "noEmit": true,
-
-    "skipLibCheck": true,
-    "strict": true,
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "noFallthroughCasesInSwitch": true,
-    "noUncheckedSideEffectImports": true,
-    "paths": {
-      "@/*": ["./src/*"]
-    }
-  }
-}
-
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-
-export default defineConfig({
-  tanstackStart: {
-    server: { entry: "server" },
-  },
-});
+            if (tab === 'resume') {
+                resumeBtn.classList.remove('text-[oklch(0.554_0.046_257.417)]');
+                resumeBtn.classList.add('text-[oklch(0.129_0.042_264.695)]');
+                coverBtn.classList.remove('text-[oklch(0.129_0.042_264.695)]');
+                coverBtn.classList.add('text-[oklch(0.554_0.046_257.417)]');
+                resumeInd.classList.remove('hidden');
+                coverInd.classList.add('hidden');
+                resumePanel.classList.remove('hidden');
+                coverPanel.classList.add('hidden');
+            } else {
+                coverBtn.classList.remove('text-[oklch(0.554_0.046_257.417)]');
+                coverBtn.classList.add('text-[oklch(0.129_0.042_264.695)]');
+                resumeBtn.classList.remove('text-[oklch(0.129_0.042_264.695)]');
+                resumeBtn.classList.add('text-[oklch(0.554_0.046_257.417)]');
+                coverInd.classList.remove('hidden');
+                resumeInd.classList.add('hidden');
+                coverPanel.classList.remove('hidden');
+                resumePanel.classList.add('hidden');
+            }
+        }
+    </script>
+</body>
+</html>
